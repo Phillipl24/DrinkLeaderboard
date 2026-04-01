@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bar Night Leaderboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --gold: #f5c842;
+    --gold-dim: #c9991b;
+    --silver: #b0b8c1;
+    --bronze: #cd7f32;
+    --bg: #0d0d0f;
+    --bg2: #161619;
+    --bg3: #1e1e23;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0ede8;
+    --muted: #888;
+    --accent: #f5c842;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── ADMIN PANEL ── */
+  #admin {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 4rem;
+    display: none;
+  }
+
+  #admin.active { display: block; }
+
+  .admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .admin-header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--gold);
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .card h3 {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+
+  input[type=text], input[type=number], select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input[type=text]:focus, input[type=number]:focus, select:focus {
+    border-color: var(--gold);
+  }
+
+  select option { background: var(--bg3); }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+  button {
+    cursor: pointer;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 16px;
+    transition: all 0.15s;
+    border: none;
+  }
+
+  .btn-gold {
+    background: var(--gold);
+    color: #111;
+  }
+  .btn-gold:hover { background: #e8bc36; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-ghost:hover { background: var(--bg3); }
+
+  .btn-danger {
+    background: transparent;
+    border: 1px solid rgba(220,60,60,0.3);
+    color: #e05555;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .btn-danger:hover { background: rgba(220,60,60,0.1); }
+
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  /* Contestant rows in admin */
+  .person-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+  .person-row:last-child { border-bottom: none; }
+  .person-name { font-size: 15px; font-weight: 500; flex: 1; }
+  .person-counts { font-size: 12px; color: var(--muted); }
+  .person-score { font-size: 15px; font-weight: 600; color: var(--gold); min-width: 36px; text-align: right; }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .stat {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-val { font-size: 24px; font-weight: 600; color: var(--text); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .empty-msg { text-align: center; padding: 2rem; color: var(--muted); font-size: 14px; }
+
+  /* ── TV / PUBLIC VIEW ── */
+  #tv {
+    min-height: 100vh;
+    display: none;
+    flex-direction: column;
+    padding: 2rem 1.5rem 3rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  #tv.active { display: flex; }
+
+  .tv-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .tv-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 10vw, 96px);
+    letter-spacing: 6px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .tv-subtitle {
+    font-size: clamp(14px, 2vw, 18px);
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 1px;
+  }
+
+  .tv-prize {
+    display: inline-block;
+    background: rgba(245,200,66,0.12);
+    border: 1px solid rgba(245,200,66,0.3);
+    border-radius: 100px;
+    padding: 6px 20px;
+    font-size: 14px;
+    color: var(--gold);
+    margin-top: 14px;
+    letter-spacing: 0.5px;
+  }
+
+  .tv-board { flex: 1; }
+
+  .tv-row {
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 24px;
+    border-radius: 14px;
+    margin-bottom: 10px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    animation: slideIn 0.4s ease both;
+    transition: all 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .tv-row.rank-1 {
+    background: linear-gradient(135deg, rgba(245,200,66,0.15) 0%, rgba(245,200,66,0.04) 100%);
+    border-color: rgba(245,200,66,0.35);
+  }
+  .tv-row.rank-2 {
+    background: linear-gradient(135deg, rgba(176,184,193,0.12) 0%, rgba(176,184,193,0.03) 100%);
+    border-color: rgba(176,184,193,0.25);
+  }
+  .tv-row.rank-3 {
+    background: linear-gradient(135deg, rgba(205,127,50,0.12) 0%, rgba(205,127,50,0.03) 100%);
+    border-color: rgba(205,127,50,0.25);
+  }
+
+  .tv-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 5vw, 44px);
+    text-align: center;
+    color: var(--muted);
+  }
+  .tv-row.rank-1 .tv-rank { color: var(--gold); }
+  .tv-row.rank-2 .tv-rank { color: var(--silver); }
+  .tv-row.rank-3 .tv-rank { color: var(--bronze); }
+
+  .tv-info { min-width: 0; }
+
+  .tv-name {
+    font-size: clamp(20px, 4vw, 32px);
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tv-meta {
+    font-size: clamp(12px, 2vw, 15px);
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .tv-score-block { text-align: right; }
+
+  .tv-score {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(32px, 6vw, 52px);
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .tv-row.rank-1 .tv-score { color: var(--gold); }
+
+  .tv-score-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .tv-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .tv-footer-text { font-size: 13px; color: var(--muted); }
+
+  .live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #4caf50;
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Navigation */
+  .nav {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+  }
+
+  .nav-btn {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+  }
+
+  .nav-btn.active {
+    background: var(--bg3);
+    color: var(--text);
+  }
+
+  /* Tabs inside admin */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1rem;
+  }
+
+  .tab-btn {
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+  }
+
+  .tab-btn.active {
+    background: var(--bg3);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .scoring-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--bg3);
+    border-radius: 8px;
+  }
+
+  /* URL bar */
+  .url-bar {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    word-break: break-all;
+    margin-bottom: 10px;
+  }
+
+  .url-bar strong { color: var(--gold); }
+
+  /* Ticker for TV */
+  .ticker-wrap {
+    overflow: hidden;
+    white-space: nowrap;
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+    margin-top: 1.5rem;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 500px) {
+    .tv-row { padding: 14px 16px; gap: 12px; }
+    #tv { padding: 1.5rem 1rem 2.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ ADMIN PANEL ══════════ -->
+<div id="admin">
+  <div class="admin-header">
+    <h1>&#127867; Leaderboard</h1>
+    <button class="btn-gold btn-sm" onclick="showView('tv')">TV View</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stat-row">
+    <div class="stat"><div class="stat-val" id="s-players">0</div><div class="stat-label">Players</div></div>
+    <div class="stat"><div class="stat-val" id="s-drinks">0</div><div class="stat-label">Drinks</div></div>
+    <div class="stat"><div class="stat-val" id="s-shots">0</div><div class="stat-label">Shots</div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('board')">Board</button>
+    <button class="tab-btn" onclick="switchTab('add')">Add</button>
+    <button class="tab-btn" onclick="switchTab('update')">Update</button>
+    <button class="tab-btn" onclick="switchTab('settings')">Settings</button>
+  </div>
+
+  <!-- Board tab -->
+  <div id="tab-board" class="tab-content active">
+    <div class="card">
+      <div id="admin-board-body"><div class="empty-msg">No contestants yet</div></div>
+    </div>
+  </div>
+
+  <!-- Add tab -->
+  <div id="tab-add" class="tab-content">
+    <div class="card">
+      <h3>Add contestant</h3>
+      <div class="field"><label>Name</label><input type="text" id="new-name" placeholder="e.g. Jake" /></div>
+      <div class="field"><label>Starting drinks</label><input type="number" id="new-drinks" value="0" min="0" /></div>
+      <div class="field"><label>Starting shots</label><input type="number" id="new-shots" value="0" min="0" /></div>
+      <div class="btn-row">
+        <button class="btn-gold" onclick="addPerson()">Add to board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update tab -->
+  <div id="tab-update" class="tab-content">
+    <div class="card">
+      <h3>Update drinks / shots</h3>
+      <div class="field"><label>Person</label><select id="upd-person"></select></div>
+      <div class="field"><label>Add drinks</label><input type="number" id="upd-drinks" value="0" min="0" /></div>
+      <div class="field"><label>Add shots</label><input type="number" id="upd-shots" value="0" min="0" /></div>
+      <div class="btn-row">
+        <button class="btn-gold" onclick="updatePerson()">Add to total</button>
+        <button class="btn-ghost" onclick="resetPerson()">Reset to 0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings tab -->
+  <div id="tab-settings" class="tab-content">
+    <div class="card">
+      <h3>Event details</h3>
+      <div class="field"><label>Bar / event name</label><input type="text" id="set-name" placeholder="e.g. The Rusty Nail" /></div>
+      <div class="field"><label>Prize description</label><input type="text" id="set-prize" placeholder="e.g. $50 bar tab" /></div>
+    </div>
+    <div class="card">
+      <h3>Scoring</h3>
+      <div class="field"><label>Points per drink</label><input type="number" id="set-drink-pts" value="1" min="1" /></div>
+      <div class="field"><label>Points per shot</label><input type="number" id="set-shot-pts" value="2" min="1" /></div>
+      <div class="scoring-note">Shots are worth more by default since they cost more. Adjust as you like.</div>
+    </div>
+    <div class="card">
+      <h3>Share URL</h3>
+      <div class="url-bar">Share this page's URL with customers — or scan the QR code below.<br/><strong id="share-url"></strong></div>
+      <div style="text-align:center;margin-top:12px;">
+        <canvas id="settings-qr" style="border-radius:8px;"></canvas>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-gold" onclick="saveSettings()">Save settings</button>
+      <button class="btn-ghost btn-danger" onclick="clearAll()" style="margin-left:auto;">Clear all data</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TV / PUBLIC VIEW ══════════ -->
+<div id="tv">
+  <div class="tv-header">
+    <div class="tv-title" id="tv-title">BAR NIGHT</div>
+    <div class="tv-subtitle" id="tv-subtitle">Who's buying the most?</div>
+    <div class="tv-prize" id="tv-prize" style="display:none;"></div>
+  </div>
+
+  <div class="tv-board" id="tv-board"></div>
+
+  <div class="tv-footer">
+    <div class="tv-footer-text"><span class="live-dot"></span>Live leaderboard</div>
+    <div id="tv-scoring-note" class="tv-footer-text"></div>
+    <button class="btn-ghost btn-sm" id="admin-toggle-btn" onclick="showView('admin')" style="display:none;">Admin</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// ── STATE ──
+let people = JSON.parse(localStorage.getItem('lb_people') || '[]');
+let settings = JSON.parse(localStorage.getItem('lb_settings') || JSON.stringify({
+  name: 'Bar Night',
+  prize: '',
+  drinkPts: 1,
+  shotPts: 2
+}));
+
+function save() {
+  localStorage.setItem('lb_people', JSON.stringify(people));
+  localStorage.setItem('lb_settings', JSON.stringify(settings));
+}
+
+function score(p) {
+  return p.drinks * settings.drinkPts + p.shots * settings.shotPts;
+}
+
+function sorted() {
+  return [...people].sort((a, b) => score(b) - score(a));
+}
+
+// ── VIEW SWITCHING ──
+const params = new URLSearchParams(location.search);
+const isPublic = params.get('view') === 'public';
+
+function showView(v) {
+  document.getElementById('admin').classList.toggle('active', v === 'admin');
+  document.getElementById('tv').classList.toggle('active', v === 'tv');
+  if (v === 'tv') renderTV();
+  if (v === 'admin') renderAdmin();
+}
+
+// ── RENDER ADMIN ──
+function renderAdmin() {
+  save();
+  const list = sorted();
+  const body = document.getElementById('admin-board-body');
+
+  if (list.length === 0) {
+    body.innerHTML = '<div class="empty-msg">No contestants yet — add someone</div>';
+  } else {
+    body.innerHTML = list.map(p => `
+      <div class="person-row">
+        <div>
+          <div class="person-name">${p.name}</div>
+          <div class="person-counts">${p.drinks} drinks · ${p.shots} shots</div>
+        </div>
+        <div class="person-score">${score(p)} pts</div>
+        <button class="btn-danger" onclick="removePerson('${p.name}')">Remove</button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('s-players').textContent = people.length;
+  document.getElementById('s-drinks').textContent = people.reduce((s, p) => s + p.drinks, 0);
+  document.getElementById('s-shots').textContent = people.reduce((s, p) => s + p.shots, 0);
+
+  const sel = document.getElementById('upd-person');
+  const cur = sel.value;
+  sel.innerHTML = people.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+  if (cur) sel.value = cur;
+
+  document.getElementById('set-name').value = settings.name;
+  document.getElementById('set-prize').value = settings.prize;
+  document.getElementById('set-drink-pts').value = settings.drinkPts;
+  document.getElementById('set-shot-pts').value = settings.shotPts;
+
+  const url = location.href.split('?')[0] + '?view=public';
+  document.getElementById('share-url').textContent = url;
+
+  const qrCanvas = document.getElementById('settings-qr');
+  qrCanvas.innerHTML = '';
+  if (window.QRCode) {
+    try {
+      new QRCode(qrCanvas, { text: url, width: 160, height: 160, colorDark: '#111', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+    } catch(e) {}
+  }
+}
+
+// ── RENDER TV ──
+function renderTV() {
+  const list = sorted();
+  document.getElementById('tv-title').textContent = settings.name || 'Bar Night';
+
+  const prizeEl = document.getElementById('tv-prize');
+  if (settings.prize) {
+    prizeEl.textContent = '🏆 Prize: ' + settings.prize;
+    prizeEl.style.display = 'inline-block';
+  } else {
+    prizeEl.style.display = 'none';
+  }
+
+  document.getElementById('tv-scoring-note').textContent =
+    settings.drinkPts + ' pt/drink · ' + settings.shotPts + ' pt/shot';
+
+  const board = document.getElementById('tv-board');
+  if (list.length === 0) {
+    board.innerHTML = '<div class="empty-msg" style="padding:4rem 0;font-size:18px;">Night is just getting started...</div>';
+    return;
+  }
+
+  const medals = ['🥇','🥈','🥉'];
+  board.innerHTML = list.map((p, i) => `
+    <div class="tv-row ${i < 3 ? 'rank-' + (i+1) : ''}" style="animation-delay:${i * 0.06}s">
+      <div class="tv-rank">${i < 3 ? medals[i] : i + 1}</div>
+      <div class="tv-info">
+        <div class="tv-name">${p.name}</div>
+        <div class="tv-meta">${p.drinks} drink${p.drinks !== 1 ? 's' : ''} · ${p.shots} shot${p.shots !== 1 ? 's' : ''}</div>
+      </div>
+      <div class="tv-score-block">
+        <div class="tv-score">${score(p)}</div>
+        <div class="tv-score-label">pts</div>
+      </div>
+    </div>
+  `).join('');
+
+  // Show admin toggle only if not in strict public mode
+  const adminBtn = document.getElementById('admin-toggle-btn');
+  if (adminBtn) adminBtn.style.display = isPublic ? 'none' : 'inline-block';
+}
+
+// ── ACTIONS ──
+function addPerson() {
+  const name = document.getElementById('new-name').value.trim();
+  if (!name) return alert('Enter a name');
+  if (people.find(p => p.name.toLowerCase() === name.toLowerCase())) return alert('Already on the board');
+  people.push({ name, drinks: parseInt(document.getElementById('new-drinks').value) || 0, shots: parseInt(document.getElementById('new-shots').value) || 0 });
+  document.getElementById('new-name').value = '';
+  document.getElementById('new-drinks').value = 0;
+  document.getElementById('new-shots').value = 0;
+  renderAdmin();
+  switchTab('board');
+}
+
+function updatePerson() {
+  const name = document.getElementById('upd-person').value;
+  const p = people.find(x => x.name === name);
+  if (!p) return;
+  p.drinks += parseInt(document.getElementById('upd-drinks').value) || 0;
+  p.shots += parseInt(document.getElementById('upd-shots').value) || 0;
+  document.getElementById('upd-drinks').value = 0;
+  document.getElementById('upd-shots').value = 0;
+  renderAdmin();
+}
+
+function resetPerson() {
+  const name = document.getElementById('upd-person').value;
+  const p = people.find(x => x.name === name);
+  if (!p || !confirm('Reset ' + name + ' to 0?')) return;
+  p.drinks = 0; p.shots = 0;
+  renderAdmin();
+}
+
+function removePerson(name) {
+  if (!confirm('Remove ' + name + '?')) return;
+  people = people.filter(p => p.name !== name);
+  renderAdmin();
+}
+
+function saveSettings() {
+  settings.name = document.getElementById('set-name').value.trim() || 'Bar Night';
+  settings.prize = document.getElementById('set-prize').value.trim();
+  settings.drinkPts = parseFloat(document.getElementById('set-drink-pts').value) || 1;
+  settings.shotPts = parseFloat(document.getElementById('set-shot-pts').value) || 2;
+  save();
+  renderAdmin();
+  alert('Settings saved!');
+}
+
+function clearAll() {
+  if (!confirm('Delete ALL contestants and reset? This cannot be undone.')) return;
+  people = [];
+  renderAdmin();
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach((el, i) => {
+    el.classList.toggle('active', ['board','add','update','settings'][i] === t);
+  });
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+  if (t === 'settings') renderAdmin();
+}
+
+// ── INIT ──
+if (isPublic) {
+  showView('tv');
+  // Auto-refresh every 30s for public viewers
+  setInterval(() => {
+    people = JSON.parse(localStorage.getItem('lb_people') || '[]');
+    settings = JSON.parse(localStorage.getItem('lb_settings') || JSON.stringify(settings));
+    renderTV();
+  }, 30000);
+} else {
+  showView('admin');
+}
+</script>
+</body>
+</html>
